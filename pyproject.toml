@@ -1,0 +1,16 @@
+[build-system]
+requires=["setuptools>=68"]
+build-backend="setuptools.build_meta"
+[project]
+name="learning-agent"
+version="0.1.0"
+description="Confirmation-gated personal learning agent (resume project)"
+requires-python=">=3.11"
+dependencies=[]
+[project.optional-dependencies]
+api=["fastapi>=0.110","uvicorn>=0.29"]
+dev=["pytest>=8"]
+[project.scripts]
+learning-agent="learning_agent.cli:main"
+[tool.setuptools.packages.find]
+where=["src"]

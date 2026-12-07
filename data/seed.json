@@ -1,0 +1,55 @@
+{
+  "topics": [
+    {
+      "name": "HashMap",
+      "status": "confirmed"
+    },
+    {
+      "name": "ThreadPool",
+      "status": "confirmed"
+    },
+    {
+      "name": "Redis",
+      "status": "confirmed"
+    },
+    {
+      "name": "MySQL MVCC",
+      "status": "confirmed"
+    },
+    {
+      "name": "Spring Transaction",
+      "status": "needs_retry",
+      "quiz_question": "A (no annotation) calls this.B() where B is @Transactional and throws RuntimeException. Will it roll back? Why?",
+      "quiz_keywords": [
+        "不会回滚",
+        "代理"
+      ]
+    },
+    {
+      "name": "JVM GC",
+      "status": "pushed_pending",
+      "quiz_question": "Survivor age threshold to old gen? What about an object too large for Eden?",
+      "quiz_keywords": [
+        "15",
+        "老年代"
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "id": 206,
+      "title": "Reverse Linked List",
+      "status": "learned"
+    },
+    {
+      "id": 3,
+      "title": "Longest Substring Without Repeating Characters",
+      "status": "todo"
+    },
+    {
+      "id": 1,
+      "title": "Two Sum",
+      "status": "todo"
+    }
+  ]
+}
