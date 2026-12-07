@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Agent · 确认门控学习看板</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-fg: #fbbf24;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-fg: #f87171;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-fg: #4ade80;
+      --neutral-bg: rgba(148, 163, 184, 0.16);
+      --neutral-fg: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+    .summary-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-needs_retry { background: var(--danger-bg); color: var(--danger-fg); }
+    .badge-pushed_pending { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-confirmed, .badge-learned, .badge-passed { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-not_started, .badge-todo, .badge-submitted { background: var(--neutral-bg); color: var(--neutral-fg); }
+    .meta {
+      margin-top: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .quiz-box {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quiz-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #0ea5e9;
+      color: #0f172a;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .feedback {
+      margin-top: 6px;
+      font-size: 0.82rem;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Learning Agent · 确认门控学习看板</h1>
+        <div class="subtitle">推送不等于学会 · 队首未确认时拒绝推送新主题</div>
+      </div>
+      <div class="summary-bar" id="summary-bar"></div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>待确认队列 <span class="count" id="queue-count"></span></h2>
+        <div id="queue-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>错题本 <span class="count" id="error-count"></span></h2>
+        <div id="error-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>手撕台账 <span class="count" id="problem-count"></span></h2>
+        <div id="problem-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    window.__INITIAL_DATA__ = __INITIAL_DATA_JSON__;
+
+    const TOPIC_STATUS_LABELS = {
+      needs_retry: "需重答",
+      pushed_pending: "待确认",
+      confirmed: "已确认",
+      not_started: "未推送",
+    };
+
+    const PROBLEM_STATUS_LABELS = {
+      learned: "已学完",
+      todo: "待刷",
+      submitted: "已提交",
+      passed: "已通过",
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function submitQuiz(topicName, inputId, feedbackId) {
+      const input = document.getElementById(inputId);
+      const feedback = document.getElementById(feedbackId);
+      const answer = input.value.trim();
+      if (!answer) {
+        feedback.textContent = "请输入自测回答后再提交。";
+        feedback.style.color = "#fbbf24";
+        return;
+      }
+      const res = await fetch("/api/quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic_name: topicName, answer }),
+      });
+      const data = await res.json();
+      feedback.textContent = data.passed ? "已通过并确认" : data.message;
+      feedback.style.color = data.passed ? "#4ade80" : "#f87171";
+      setTimeout(() => window.location.reload(), 600);
+    }
+
+    async function confirmTopic(topicName) {
+      await fetch("/api/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic_name: topicName }),
+      });
+      window.location.reload();
+    }
+
+    function render() {
+      const data = window.__INITIAL_DATA__;
+      const plan = data.plan || {};
+      const queue = data.queue || [];
+      const errors = data.errors || [];
+      const problems = data.problems || [];
+
+      document.getElementById("summary-bar").innerHTML = `
+        <span class="pill">跟进主题：<strong>${(plan.follow_up || []).length}</strong></span>
+        <span class="pill">新主题：<strong>${plan.new_topic ? escapeHtml(plan.new_topic) : "被队首拦截"}</strong></span>
+        <span class="pill">待刷手撕：<strong>${(plan.coding || []).length}</strong></span>
+      `;
+
+      document.getElementById("queue-count").textContent = `${queue.length} 项`;
+      const queueEl = document.getElementById("queue-list");
+      if (!queue.length) {
+        queueEl.innerHTML = '<div class="empty">当前队列已清空，可推送新主题。</div>';
+      } else {
+        queueEl.innerHTML = queue.map((item, idx) => {
+          const label = TOPIC_STATUS_LABELS[item.status] || item.status;
+          const inputId = `quiz-input-${idx}`;
+          const feedbackId = `quiz-feedback-${idx}`;
+          return `
+            <div class="item">
+              <div class="item-head">
+                <span class="item-title">${escapeHtml(item.name)}</span>
+                <span class="badge badge-${escapeHtml(item.status)}">${escapeHtml(label)}</span>
+              </div>
+              <div class="meta">错误次数：${item.wrong_count ?? 0}</div>
+              ${item.quiz_question ? `<div class="meta">自测题：${escapeHtml(item.quiz_question)}</div>` : ""}
+              <div class="quiz-box">
+                <input id="${inputId}" type="text" placeholder="输入自测回答..." />
+                <div class="actions">
+                  <button onclick='submitQuiz(${JSON.stringify(item.name)}, "${inputId}", "${feedbackId}")'>提交自测</button>
+                  <button class="secondary" onclick='confirmTopic(${JSON.stringify(item.name)})'>显式确认</button>
+                </div>
+                <div class="feedback" id="${feedbackId}"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("error-count").textContent = `${errors.length} 项`;
+      const errorEl = document.getElementById("error-list");
+      if (!errors.length) {
+        errorEl.innerHTML = '<div class="empty">暂无未销账错题。答错自测题会自动入本，连续答对 2 次销账。</div>';
+      } else {
+        errorEl.innerHTML = errors.map((e) => `
+          <div class="item">
+            <div class="item-head">
+              <span class="item-title">${escapeHtml(e.source)}</span>
+              <span class="badge badge-needs_retry">连对 ${e.streak_correct}/2</span>
+            </div>
+            <div class="meta">错因：${escapeHtml(e.misconception)}</div>
+            <div class="meta">要点：${escapeHtml(e.correct_note)}</div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("problem-count").textContent = `${problems.length} 题`;
+      const problemEl = document.getElementById("problem-list");
+      if (!problems.length) {
+        problemEl.innerHTML = '<div class="empty">暂无手撕题记录。</div>';
+      } else {
+        problemEl.innerHTML = problems.map((p) => {
+          const label = PROBLEM_STATUS_LABELS[p.status] || p.status;
+          return `
+            <div class="item">
+              <div class="item-head">
+                <span class="item-title">#${p.leetcode_id} ${escapeHtml(p.title)}</span>
+                <span class="badge badge-${escapeHtml(p.status)}">${escapeHtml(label)}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
