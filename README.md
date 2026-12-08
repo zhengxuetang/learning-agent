@@ -44,3 +44,72 @@ PYTHONPATH=src python3 -m learning_agent.cli plan
 | Codex | 后端扩展：LLM 判题器、推送调度、测试补全 | 见 prompts/CODEX.md |
 | Antigravity | 全栈扩展：FastAPI 接口、Web 看板、Docker | 见 prompts/ANTIGRAVITY.md |
 | 陛下 | 把两份任务单分别粘贴到两个工具里启动；验收演示 | 约 1 分钟 |
+
+## API 演示
+
+启动本地服务（首次启动若数据库为空会自动从 `data/seed.json` 初始化，看板地址 `http://127.0.0.1:8000/`）：
+
+```bash
+PYTHONPATH=src uvicorn learning_agent.api:app --host 127.0.0.1 --port 8000
+```
+
+或使用 Docker 启动：
+
+```bash
+docker build -t learning-agent .
+docker run -p 8000:8000 learning-agent
+```
+
+四个核心端点的 `curl` 示例与预期返回（基于 `data/seed.json`）：
+
+1. 获取每日学习计划 `GET /api/plan`：
+
+```bash
+curl -s http://127.0.0.1:8000/api/plan
+```
+
+预期返回：
+
+```json
+{"follow_up":["Spring Transaction","JVM GC"],"new_topic":null,"error_reviews":[],"coding":["Longest Substring Without Repeating Characters","Two Sum"]}
+```
+
+2. 获取待确认队列 `GET /api/queue`：
+
+```bash
+curl -s http://127.0.0.1:8000/api/queue
+```
+
+预期返回：
+
+```json
+[{"name":"Spring Transaction","status":"needs_retry"},{"name":"JVM GC","status":"pushed_pending"}]
+```
+
+3. 提交自测判题 `POST /api/quiz`：
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/quiz \
+  -H "Content-Type: application/json" \
+  -d '{"topic_name":"Spring Transaction","answer":"不会回滚，因为同类调用没有走代理"}'
+```
+
+预期返回：
+
+```json
+{"passed":true,"message":"confirmed"}
+```
+
+4. 显式确认主题 `POST /api/confirm`：
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/confirm \
+  -H "Content-Type: application/json" \
+  -d '{"topic_name":"JVM GC"}'
+```
+
+预期返回：
+
+```json
+{"topic_name":"JVM GC","status":"confirmed"}
+```
