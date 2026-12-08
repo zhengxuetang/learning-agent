@@ -26,6 +26,19 @@ class Store:
         q="SELECT source,misconception,correct_note,streak_correct,archived FROM errors"
         if not include_archived: q+=" WHERE archived=0"
         return [ErrorItem(*r[:3], r[3], bool(r[4])) for r in self.conn.execute(q)]
+
+    def review_error(self, source: str, passed: bool) -> None:
+        with self.conn:
+            self.conn.execute(
+                """
+                UPDATE errors
+                SET streak_correct = CASE WHEN :passed THEN streak_correct + 1 ELSE 0 END,
+                    archived = CASE WHEN :passed AND streak_correct + 1 >= 2 THEN 1 ELSE 0 END
+                WHERE source = :source AND archived = 0
+                """,
+                {"source": source, "passed": passed},
+            )
+
     def upsert_problem(self, p: CodingProblem):
         self.conn.execute("INSERT OR REPLACE INTO problems VALUES (?,?,?)",(p.leetcode_id,p.title,p.status)); self.conn.commit()
     def problems(self):
